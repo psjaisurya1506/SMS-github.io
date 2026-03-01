@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .login-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .student-gradient { background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%); }
+        .admin-gradient { background: linear-gradient(135deg, #fc5c7d 0%, #6a82fb 100%); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+
+    <div id="loginSection" class="login-gradient min-h-screen flex items-center justify-center">
+        <div class="bg-white/20 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white/30">
+            <h1 class="text-4xl font-bold text-white text-center mb-8">Student Portal</h1>
+            
+            <div class="space-y-6">
+                <div class="flex justify-center gap-6 text-white font-semibold">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="loginType" value="student" checked class="accent-blue-500"> Student
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="loginType" value="admin" class="accent-blue-500"> Admin
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-white mb-2">Username (Reg No for Students)</label>
+                    <input type="text" id="username" class="w-full p-3 rounded-lg border-none focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-white mb-2">Password</label>
+                    <input type="password" id="password" class="w-full p-3 rounded-lg border-none focus:ring-2 focus:ring-blue-400 outline-none">
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="handleLogin()" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg transition">Login</button>
+                    <button onclick="window.close()" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-lg transition">Exit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminDashboard" class="hidden admin-gradient min-h-screen p-6">
+        <div class="max-w-6xl mx-auto bg-white/90 rounded-2xl shadow-xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">Admin Dashboard</h2>
+                <button onclick="logout()" class="bg-red-500 text-white px-6 py-2 rounded-lg font-bold">Logout</button>
+            </div>
+
+            <div class="flex gap-4 mb-6">
+                <input type="text" id="searchBox" placeholder="Search by name, reg, or dept..." class="flex-1 p-2 border rounded-lg">
+                <button onclick="renderAdminTable(document.getElementById('searchBox').value)" class="bg-blue-500 text-white px-4 py-2 rounded-lg">Search</button>
+                <button onclick="showStats()" class="bg-purple-500 text-white px-4 py-2 rounded-lg">Statistics</button>
+                <button onclick="openAddModal()" class="bg-green-500 text-white px-4 py-2 rounded-lg">+ Add Student</button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-200">
+                            <th class="p-3">Name</th>
+                            <th class="p-3">Reg No</th>
+                            <th class="p-3">Dept</th>
+                            <th class="p-3">Phone</th>
+                            <th class="p-3">CGPA</th>
+                            <th class="p-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="studentDashboard" class="hidden student-gradient min-h-screen p-6 flex items-center justify-center">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl">
+            <h2 id="welcomeText" class="text-3xl font-bold text-gray-800 mb-6 border-b pb-4"></h2>
+            <div id="studentDetails" class="font-mono text-lg space-y-2 mb-8"></div>
+            <button onclick="logout()" class="w-full bg-red-500 text-white font-bold py-3 rounded-lg">Logout</button>
+        </div>
+    </div>
+
+    <div id="studentModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-xl w-full max-w-md">
+            <h3 id="modalTitle" class="text-xl font-bold mb-4">Add Student</h3>
+            <div class="space-y-3">
+                <input type="text" id="sName" placeholder="Full Name" class="w-full p-2 border rounded">
+                <input type="text" id="sReg" placeholder="Registration Number" class="w-full p-2 border rounded">
+                <input type="number" id="sAge" placeholder="Age" class="w-full p-2 border rounded">
+                <select id="sDept" class="w-full p-2 border rounded">
+                    <option value="CSE">CSE</option>
+                    <option value="IT">IT</option>
+                    <option value="AIDS">AIDS</option>
+                    <option value="MECH">MECH</option>
+                </select>
+                <input type="text" id="sPhone" placeholder="Phone Number" class="w-full p-2 border rounded">
+                <input type="password" id="sPass" placeholder="Password" class="w-full p-2 border rounded">
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="saveStudent()" class="flex-1 bg-green-500 text-white py-2 rounded">Save</button>
+                <button onclick="closeModal()" class="flex-1 bg-gray-300 py-2 rounded">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA INITIALIZATION
+        let students = JSON.parse(localStorage.getItem('students_data')) || [];
+        const ADMIN_USER = "admin";
+        const ADMIN_PASS = "admin123";
+
+        // NAVIGATION
+        function showSection(id) {
+            ['loginSection', 'adminDashboard', 'studentDashboard'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // LOGIN LOGIC
+        function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const type = document.querySelector('input[name="loginType"]:checked').value;
+
+            if(type === 'admin') {
+                if(user === ADMIN_USER && pass === ADMIN_PASS) {
+                    showSection('adminDashboard');
+                    renderAdminTable();
+                } else {
+                    alert("Invalid Admin Credentials!");
+                }
+            } else {
+                const student = students.find(s => s.regNo === user && s.password === pass);
+                if(student) {
+                    renderStudentDashboard(student);
+                    showSection('studentDashboard');
+                } else {
+                    alert("Invalid Student Credentials!");
+                }
+            }
+        }
+
+        function logout() {
+            showSection('loginSection');
+        }
+
+        // ADMIN FUNCTIONS
+        function renderAdminTable(query = "") {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = "";
+            
+            const filtered = students.filter(s => 
+                s.name.toLowerCase().includes(query.toLowerCase()) || 
+                s.regNo.toLowerCase().includes(query.toLowerCase())
+            );
+
+            filtered.forEach((s, index) => {
+                const cgpa = calculateCGPA(s.marks);
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-3">${s.name}</td>
+                        <td class="p-3">${s.regNo}</td>
+                        <td class="p-3">${s.department}</td>
+                        <td class="p-3">${s.phoneNumber}</td>
+                        <td class="p-3 font-bold">${cgpa}</td>
+                        <td class="p-3 flex gap-2">
+                            <button onclick="viewStudent('${s.regNo}')" class="text-blue-500">View</button>
+                            <button onclick="deleteStudent(${index})" class="text-red-500">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('studentModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('studentModal').classList.add('hidden');
+        }
+
+        function saveStudent() {
+            const newStudent = {
+                name: document.getElementById('sName').value,
+                regNo: document.getElementById('sReg').value,
+                age: document.getElementById('sAge').value,
+                department: document.getElementById('sDept').value,
+                phoneNumber: document.getElementById('sPhone').value,
+                password: document.getElementById('sPass').value,
+                marks: {} // Simplified: Initialize empty marks
+            };
+
+            students.push(newStudent);
+            localStorage.setItem('students_data', JSON.stringify(students));
+            renderAdminTable();
+            closeModal();
+        }
+
+        function deleteStudent(index) {
+            if(confirm("Are you sure?")) {
+                students.splice(index, 1);
+                localStorage.setItem('students_data', JSON.stringify(students));
+                renderAdminTable();
+            }
+        }
+
+        // STUDENT FUNCTIONS
+        function calculateCGPA(marks) {
+            const values = Object.values(marks);
+            if(values.length === 0) return "0.00";
+            const sum = values.reduce((a, b) => a + (b/10), 0);
+            return (sum / values.length).toFixed(2);
+        }
+
+        function renderStudentDashboard(student) {
+            document.getElementById('welcomeText').innerText = `Welcome, ${student.name}`;
+            document.getElementById('studentDetails').innerHTML = `
+                <p>Reg No: ${student.regNo}</p>
+                <p>Dept: ${student.department}</p>
+                <p>Age: ${student.age}</p>
+                <p>Phone: ${student.phoneNumber}</p>
+                <hr class="my-4">
+                <p class="font-bold text-blue-600">Current CGPA: ${calculateCGPA(student.marks)}</p>
+            `;
+        }
+
+        function showStats() {
+            if(students.length === 0) return alert("No students found.");
+            const avg = (students.reduce((acc, s) => acc + parseFloat(calculateCGPA(s.marks)), 0) / students.length).toFixed(2);
+            alert(`Total Students: ${students.length}\nAverage CGPA: ${avg}`);
+        }
+
+        function viewStudent(reg) {
+            const s = students.find(x => x.regNo === reg);
+            alert(`Student: ${s.name}\nReg: ${s.regNo}\nDept: ${s.department}\nCGPA: ${calculateCGPA(s.marks)}`);
+        }
+    </script>
+</body>
+</html>
